@@ -1,8 +1,5 @@
 package com.customcursor.app.ui.screens
 
-import android.content.Context
-import android.content.Intent
-import android.provider.Settings
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
@@ -25,7 +22,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.customcursor.app.model.CursorShape
-import com.customcursor.app.service.CursorOverlayService
 import com.customcursor.app.ui.components.ColorPickerDialog
 import com.customcursor.app.ui.components.CursorPreviewCanvas
 import com.customcursor.app.ui.theme.NeonCyan
@@ -59,11 +55,7 @@ fun DashboardScreen(vm: CursorViewModel) {
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background
                 ),
-                actions = {
-                    IconButton(onClick = { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }) {
-                        Icon(Icons.Outlined.Tune, contentDescription = null, tint = NeonCyan)
-                    }
-                }
+                actions = {}
             )
         }
     ) { paddingValues ->
@@ -75,38 +67,7 @@ fun DashboardScreen(vm: CursorViewModel) {
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            val serviceOn = isAccOn(ctx)
-            val statusBrush = if (serviceOn)
-                Brush.horizontalGradient(listOf(Color(0xFF1B5E20), Color(0xFF2E7D32)))
-            else
-                Brush.horizontalGradient(listOf(Color(0xFF4A148C), Color(0xFF6A1B9A)))
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(statusBrush)
-                    .clickable(enabled = !serviceOn) { ctx.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) }
-                    .padding(16.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = if (serviceOn) Icons.Filled.CheckCircle else Icons.Outlined.Tune,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Text(
-                        text = if (serviceOn) "Service: Active" else "Service: Off — Tap to enable",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-
-            SectionCard("Live Preview") {
+            SectionCard("Interactive Preview") {
                 CursorPreviewCanvas(config = config, modifier = Modifier.fillMaxWidth())
             }
 
@@ -218,11 +179,6 @@ fun DashboardScreen(vm: CursorViewModel) {
             Button(
                 onClick = {
                     vm.applyAndPersist()
-                    val serviceIntent = Intent(ctx, CursorOverlayService::class.java)
-                    if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O)
-                        ctx.startForegroundService(serviceIntent)
-                    else
-                        ctx.startService(serviceIntent)
                     applied = true
                 },
                 modifier = Modifier.fillMaxWidth().height(60.dp).scale(scale),
@@ -236,7 +192,7 @@ fun DashboardScreen(vm: CursorViewModel) {
                     }
                 }
                 Text(
-                    text = if (applied) "Applied!" else "Set Now",
+                    text = if (applied) "Saved!" else "Save Settings",
                     color = Color.Black,
                     fontWeight = FontWeight.Bold,
                     style = MaterialTheme.typography.titleMedium
@@ -284,8 +240,3 @@ fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     }
 }
 
-fun isAccOn(ctx: Context): Boolean {
-    val name = "${ctx.packageName}/.accessibility.CursorAccessibilityService"
-    val enabled = Settings.Secure.getString(ctx.contentResolver, Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES) ?: ""
-    return enabled.split(':').any { it.equals(name, ignoreCase = true) }
-}
