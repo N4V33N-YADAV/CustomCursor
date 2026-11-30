@@ -1,7 +1,9 @@
 name: Build APK
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
+      - fix/minimum-accessibility-permissions
   workflow_dispatch:
 jobs:
   build:
@@ -12,9 +14,12 @@ jobs:
         with:
           java-version: '17'
           distribution: 'temurin'
-      - uses: android-actions/setup-android@v3
+      - name: Install Android SDK components
+        run: |
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager --install "platform-tools" "platforms;android-35" "build-tools;35.0.0"
       - run: chmod +x gradlew
-      - run: ./gradlew assembleDebug --no-daemon
+      - run: ./gradlew assembleDebug --no-daemon --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: CustomCursor-APK
